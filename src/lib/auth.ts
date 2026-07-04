@@ -5,7 +5,7 @@ import { prisma } from "./prisma"
 import bcrypt from "bcryptjs"
 
 export const authOptions: NextAuthOptions = {
-  adapter: PrismaAdapter(prisma) as any,
+  adapter: PrismaAdapter(prisma) as unknown as NextAuthOptions["adapter"],
   providers: [
     CredentialsProvider({
       name: "credentials",
@@ -69,7 +69,7 @@ export const authOptions: NextAuthOptions = {
             token.status = dbUser.status
             token.image = dbUser.image
           }
-        } catch (e) {
+        } catch {
           // Ignore DB errors in JWT callback
         }
       }
@@ -77,11 +77,11 @@ export const authOptions: NextAuthOptions = {
     },
     async session({ session, token }) {
       if (session.user) {
-        (session.user as any).id = token.id as string
+        (session.user as { id: string }).id = token.id as string
         session.user.email = token.email as string
         session.user.name = token.name as string
         session.user.image = token.image as string
-        ;(session.user as any).status = (token.status as string) || "online"
+        ;(session.user as { status: string }).status = (token.status as string) || "online"
       }
       return session
     },

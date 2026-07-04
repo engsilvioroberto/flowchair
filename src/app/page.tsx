@@ -13,22 +13,29 @@ interface Channel {
   _count?: { messages: number }
 }
 
+interface SessionUser {
+  id: string
+  name: string | null
+  email: string
+  image: string | null
+  status: string
+}
+
 export default function Home() {
-  const { data: session, status } = useSession()
+  const { data: session } = useSession()
   const [channels, setChannels] = useState<Channel[]>([])
   const [activeChannelId, setActiveChannelId] = useState<string | null>(null)
 
   useEffect(() => {
-    fetchChannels()
-  }, [])
-
-  const fetchChannels = async () => {
-    const res = await fetch("/api/channels")
-    if (res.ok) {
-      const data = await res.json()
-      setChannels(data)
+    const loadChannels = async () => {
+      const res = await fetch("/api/channels")
+      if (res.ok) {
+        const data = await res.json()
+        setChannels(data)
+      }
     }
-  }
+    loadChannels()
+  }, [])
 
   const handleChannelCreate = (channel: Channel) => {
     setChannels((prev) => [...prev, channel])
@@ -37,22 +44,14 @@ export default function Home() {
 
   const activeChannel = channels.find((c) => c.id === activeChannelId) || null
 
-  // Handle loading state
-  if (status === "loading") {
-    return (
-      <div className="flex h-screen items-center justify-center bg-[#1A1D21] text-white">
-        Carregando...
-      </div>
-    )
-  }
-
-  const user = session?.user
+  const sessionUser = session?.user as SessionUser | undefined
+  const user = sessionUser
     ? {
-        id: (session.user as any).id || "",
-        name: session.user.name || null,
-        email: session.user.email || "",
-        image: (session.user as any).image || null,
-        status: (session.user as any).status || "online",
+        id: sessionUser.id || "",
+        name: sessionUser.name || null,
+        email: sessionUser.email || "",
+        image: sessionUser.image || null,
+        status: sessionUser.status || "online",
       }
     : null
 

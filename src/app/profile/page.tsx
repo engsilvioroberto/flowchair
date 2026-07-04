@@ -14,14 +14,14 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 const statusOptions = [
-  { value: "online", label: "Online", color: "bg-green-500", textColor: "text-green-400" },
-  { value: "away", label: "Ausente", color: "bg-yellow-500", textColor: "text-yellow-400" },
-  { value: "dnd", label: "Não perturbe", color: "bg-red-500", textColor: "text-red-400" },
-  { value: "offline", label: "Offline", color: "bg-gray-500", textColor: "text-gray-400" },
+  { value: "online", label: "Online", color: "bg-green-500" },
+  { value: "away", label: "Ausente", color: "bg-yellow-500" },
+  { value: "dnd", label: "Não perturbe", color: "bg-red-500" },
+  { value: "offline", label: "Offline", color: "bg-gray-500" },
 ]
 
 export default function ProfilePage() {
-  const { data: session, status: sessionStatus } = useSession()
+  const { status: sessionStatus } = useSession()
   const router = useRouter()
 
   const [name, setName] = useState("")
@@ -34,32 +34,33 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        const res = await fetch("/api/user/profile")
+        if (res.ok) {
+          const user = await res.json()
+          setName(user.name || "")
+          setEmail(user.email || "")
+          setUserStatus(user.status || "online")
+          setAvatarPreview(user.image || null)
+        }
+      } catch (error) {
+        console.error("Error fetching profile:", error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
     if (sessionStatus === "unauthenticated") {
       router.push("/login")
       return
     }
 
     if (sessionStatus === "authenticated") {
-      fetchProfile()
+      loadProfile()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionStatus])
-
-  const fetchProfile = async () => {
-    try {
-      const res = await fetch("/api/user/profile")
-      if (res.ok) {
-        const user = await res.json()
-        setName(user.name || "")
-        setEmail(user.email || "")
-        setUserStatus(user.status || "online")
-        setAvatarPreview(user.image || null)
-      }
-    } catch (error) {
-      console.error("Error fetching profile:", error)
-    } finally {
-      setLoading(false)
-    }
-  }
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -112,16 +113,6 @@ export default function ProfilePage() {
     }
   }
 
-  const getInitials = (name: string) => {
-    if (!name) return "U"
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2)
-  }
-
   const currentStatus = statusOptions.find((s) => s.value === userStatus) || statusOptions[0]
 
   if (loading) {
@@ -155,6 +146,7 @@ export default function ProfilePage() {
             <div className="relative group">
               <div className="w-32 h-32 rounded-full overflow-hidden bg-[#383838] border-4 border-[#383838] flex items-center justify-center">
                 {avatarPreview ? (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={avatarPreview}
                     alt="Avatar"

@@ -2,7 +2,6 @@ import type { NextApiRequest, NextApiResponse } from "next"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
-import fs from "fs"
 import path from "path"
 import { writeFile, mkdir } from "fs/promises"
 
@@ -24,7 +23,7 @@ export default async function handler(
     return res.status(401).json({ error: "Não autenticado" })
   }
 
-  const userId = (session.user as any).id
+  const userId = (session.user as { id: string }).id
 
   if (req.method === "GET") {
     const user = await prisma.user.findUnique({
@@ -48,7 +47,7 @@ export default async function handler(
       return res.status(400).json({ error: "Status inválido" })
     }
 
-    const updateData: any = {}
+    const updateData: { name?: string; status?: string; image?: string } = {}
     if (name !== undefined) updateData.name = name
     if (status !== undefined) updateData.status = status
     if (image !== undefined) updateData.image = image
