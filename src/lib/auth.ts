@@ -58,6 +58,21 @@ export const authOptions: NextAuthOptions = {
         token.name = user.name
         token.image = user.image
       }
+      // Always refresh status from DB to keep session up to date
+      if (token.id) {
+        try {
+          const dbUser = await prisma.user.findUnique({
+            where: { id: token.id as string },
+            select: { status: true, image: true },
+          })
+          if (dbUser) {
+            token.status = dbUser.status
+            token.image = dbUser.image
+          }
+        } catch (e) {
+          // Ignore DB errors in JWT callback
+        }
+      }
       return token
     },
     async session({ session, token }) {
@@ -66,6 +81,7 @@ export const authOptions: NextAuthOptions = {
         session.user.email = token.email as string
         session.user.name = token.name as string
         session.user.image = token.image as string
+        ;(session.user as any).status = (token.status as string) || "online"
       }
       return session
     },

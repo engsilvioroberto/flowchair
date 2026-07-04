@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Hash, Plus, Lock, Settings } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -57,6 +57,13 @@ export function Sidebar({ channels, activeChannel, onChannelSelect, onChannelCre
   const [newChannelName, setNewChannelName] = useState("")
   const [newChannelDesc, setNewChannelDesc] = useState("")
   const [currentUser, setCurrentUser] = useState<UserData | null>(user)
+
+  // Sync when user prop changes (e.g. after session refresh)
+  useEffect(() => {
+    if (user) {
+      setCurrentUser(user)
+    }
+  }, [user?.id, user?.image, user?.status, user?.name])
 
   const handleCreateChannel = async () => {
     if (!newChannelName.trim()) return
@@ -183,7 +190,7 @@ export function Sidebar({ channels, activeChannel, onChannelSelect, onChannelCre
                   className="w-full h-full object-cover"
                 />
               ) : (
-                getInitials(currentUser?.name)
+                getInitials(currentUser?.name ?? null)
               )}
             </div>
             {/* Status indicator dot */}
