@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Hash, Plus, Lock } from "lucide-react"
+import { Hash, Plus, Lock, Settings } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -11,6 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { UserProfile } from "@/components/UserProfile"
 
 interface Channel {
   id: string
@@ -20,17 +21,42 @@ interface Channel {
   _count?: { messages: number }
 }
 
+interface UserData {
+  id: string
+  name: string | null
+  email: string
+  image: string | null
+  status: string
+}
+
 interface SidebarProps {
   channels: Channel[]
   activeChannel: string | null
   onChannelSelect: (channelId: string) => void
   onChannelCreate: (channel: Channel) => void
+  user: UserData | null
 }
 
-export function Sidebar({ channels, activeChannel, onChannelSelect, onChannelCreate }: SidebarProps) {
+const statusColors: Record<string, string> = {
+  online: "bg-green-500",
+  away: "bg-yellow-500",
+  dnd: "bg-red-500",
+  offline: "bg-gray-500",
+}
+
+const statusLabels: Record<string, string> = {
+  online: "Online",
+  away: "Ausente",
+  dnd: "Não perturbe",
+  offline: "Offline",
+}
+
+export function Sidebar({ channels, activeChannel, onChannelSelect, onChannelCreate, user }: SidebarProps) {
   const [open, setOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
   const [newChannelName, setNewChannelName] = useState("")
   const [newChannelDesc, setNewChannelDesc] = useState("")
+  const [currentUser, setCurrentUser] = useState<UserData | null>(user)
 
   const handleCreateChannel = async () => {
     if (!newChannelName.trim()) return
@@ -52,6 +78,24 @@ export function Sidebar({ channels, activeChannel, onChannelSelect, onChannelCre
       setOpen(false)
     }
   }
+
+  const handleUserUpdate = (updatedUser: any) => {
+    setCurrentUser(updatedUser)
+  }
+
+  const getInitials = (name: string | null) => {
+    if (!name) return "U"
+    return name
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2)
+  }
+
+  const displayStatus = currentUser?.status || "online"
+  const statusColor = statusColors[displayStatus] || statusColors.offline
+  const statusLabel = statusLabels[displayStatus] || "Offline"
 
   return (
     <div className="w-64 bg-[#3F0E40] text-white flex flex-col h-full">
@@ -126,16 +170,53 @@ export function Sidebar({ channels, activeChannel, onChannelSelect, onChannelCre
 
       {/* User Info */}
       <div className="p-3 border-t border-[#522654]">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded bg-[#1164A3] flex items-center justify-center text-sm font-bold">
-            U
+        <button
+          onClick={() => setProfileOpen(true)}
+          className="w-full flex items-center gap-2 rounded-md p-1 hover:bg-[#522654] transition-colors"
+        >
+          <div className="relative">
+            <div className="w-8 h-8 rounded-full overflow-hidden bg-[#1164A3] flex items-center justify-center text-sm font-bold flex-shrink-0">
+              {currentUser?.image ? (
+                <img
+                  src={currentUser.image}
+                  alt={currentUser.name || "User"}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                getInitials(currentUser?.name)
+              )}
+            </div>
+            {/* Status indicator dot */}
+            <span
+              className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[#3F0E40] ${statusColor}`}
+            />
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium truncate">Usuário</p>
-            <p className="text-xs text-green-400">● Online</p>
+          <div className="flex-1 min-w-0 text-left">
+            <p className="text-sm font-medium truncate">
+              {currentUser?.name || "Usuário"}
+            </p>
+            <p className={`text-xs ${
+              displayStatus === "online" ? "text-green-400" :
+              displayStatus === "away" ? "text-yellow-400" :
+              displayStatus === "dnd" ? "text-red-400" :
+              "text-gray-400"
+            }`}>
+              ● {statusLabel}
+            </p>
           </div>
-        </div>
+          <Settings className="h-4 w-4 text-gray-400 flex-shrink-0" />
+        </button>
       </div>
+
+      {/* Profile Modal */}
+      {currentUser && (
+        <UserProfile
+          open={profileOpen}
+          onOpenChange={setProfileOpen}
+          user={currentUser}
+          onUpdate={handleUserUpdate}
+        />
+      )}
     </div>
   )
 }

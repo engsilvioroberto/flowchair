@@ -99,14 +99,12 @@ function MentionBadge({
 
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <span
-          className={`inline-flex items-center bg-[#1164A3]/20 text-[#1164A3] px-1 rounded cursor-pointer hover:bg-[#1164A3]/30 transition-colors ${
-            isCurrentUser ? "bg-[#1164A3]/30 font-semibold ring-1 ring-[#1164A3]/40" : ""
-          }`}
-        >
-          {mention}
-        </span>
+      <TooltipTrigger
+        className={`inline-flex items-center bg-[#1164A3]/20 text-[#1164A3] px-1 rounded cursor-pointer hover:bg-[#1164A3]/30 transition-colors ${
+          isCurrentUser ? "bg-[#1164A3]/30 font-semibold ring-1 ring-[#1164A3]/40" : ""
+        }`}
+      >
+        {mention}
       </TooltipTrigger>
       <TooltipContent side="top" className="bg-[#2C2D31] border border-[#383838] text-white">
         <div className="flex items-center gap-2">
