@@ -14,7 +14,7 @@ interface Channel {
 }
 
 export default function Home() {
-  const { data: session } = useSession()
+  const { data: session, status } = useSession()
   const [channels, setChannels] = useState<Channel[]>([])
   const [activeChannelId, setActiveChannelId] = useState<string | null>(null)
 
@@ -36,6 +36,15 @@ export default function Home() {
   }
 
   const activeChannel = channels.find((c) => c.id === activeChannelId) || null
+
+  // Handle loading state
+  if (status === "loading") {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#1A1D21] text-white">
+        Carregando...
+      </div>
+    )
+  }
 
   const user = session?.user
     ? {

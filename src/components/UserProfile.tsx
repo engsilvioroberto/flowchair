@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useRef } from "react"
-import { Camera, Save, X, User as UserIcon } from "lucide-react"
+import { Camera, Save } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -17,17 +17,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
+interface UserData {
+  id: string
+  name: string | null
+  email: string
+  image: string | null
+  status: string
+}
+
 interface UserProfileProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  user: {
-    id: string
-    name: string | null
-    email: string
-    image: string | null
-    status: string
-  }
-  onUpdate: (user: any) => void
+  user: UserData
+  onUpdate: (user: UserData) => void
 }
 
 const statusOptions = [
@@ -53,7 +55,6 @@ export function UserProfile({ open, onOpenChange, user, onUpdate }: UserProfileP
 
     setAvatarFile(file)
 
-    // Create preview
     const reader = new FileReader()
     reader.onloadend = () => {
       setAvatarPreview(reader.result as string)
@@ -77,9 +78,16 @@ export function UserProfile({ open, onOpenChange, user, onUpdate }: UserProfileP
         })
 
         if (!uploadRes.ok) throw new Error("Falha ao enviar avatar")
+        const uploaded = await uploadRes.json()
+        setAvatarFile(null)
+
+        // Merge uploaded image into local state
+        onUpdate({ ...user, ...uploaded, name, status })
+        onOpenChange(false)
+        return
       }
 
-      // Update profile
+      // Update profile (name + status only)
       const updateRes = await fetch("/api/user/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -98,16 +106,6 @@ export function UserProfile({ open, onOpenChange, user, onUpdate }: UserProfileP
     }
   }
 
-  const getInitials = (name: string | null) => {
-    if (!name) return "U"
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2)
-  }
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-[#1A1D21] text-white border-[#383838] sm:max-w-md">
@@ -121,6 +119,7 @@ export function UserProfile({ open, onOpenChange, user, onUpdate }: UserProfileP
             <div className="relative group">
               <div className="w-24 h-24 rounded-full overflow-hidden bg-[#222529] border-2 border-[#383838] flex items-center justify-center">
                 {avatarPreview ? (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={avatarPreview}
                     alt="Avatar"
@@ -128,7 +127,7 @@ export function UserProfile({ open, onOpenChange, user, onUpdate }: UserProfileP
                   />
                 ) : (
                   <span className="text-2xl font-bold text-gray-400">
-                    {getInitials(name)}
+                    {(name || "U").charAt(0).toUpperCase()}
                   </span>
                 )}
               </div>
