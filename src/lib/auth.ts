@@ -22,17 +22,21 @@ export const authOptions: NextAuthOptions = {
         })
 
         if (user) {
-          // Login
+          // Login - verify password
+          if (!user.password) return null
+          const isValid = await bcrypt.compare(credentials.password, user.password)
+          if (!isValid) return null
           return user
         }
 
-        // Register
+        // Register - create new user
         if (credentials.name) {
           const hashedPassword = await bcrypt.hash(credentials.password, 10)
           const newUser = await prisma.user.create({
             data: {
               email: credentials.email,
               name: credentials.name,
+              password: hashedPassword,
             },
           })
           return newUser
@@ -45,16 +49,23 @@ export const authOptions: NextAuthOptions = {
   session: {
     strategy: "jwt",
   },
+  secret: process.env.NEXTAUTH_SECRET,
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id
+        token.email = user.email
+        token.name = user.name
+        token.image = user.image
       }
       return token
     },
     async session({ session, token }) {
       if (session.user) {
-        (session.user as any).id = token.id
+        (session.user as any).id = token.id as string
+        session.user.email = token.email as string
+        session.user.name = token.name as string
+        session.user.image = token.image as string
       }
       return session
     },
